@@ -15,6 +15,8 @@ def main():
                         help='file containing commits to cherry-pick')
     parser.add_argument('--start_from', metavar='<commit>',
                         help='commit to start cherry picking from')
+    parser.add_argument('--stop_at', metavar='<commit>',
+                        help='commit to stop picking/reverting from')
     parser.add_argument('--skip_pick_xs', action='store_true',
                         help='do not use -xs option for cherry-pick')
     parser.add_argument(
@@ -66,6 +68,9 @@ def main():
             if result.returncode != 0:
                 print('test fail for %s' % commit)
                 exit(1)
+        if args.stop_at and commit == args.stop_at:
+            print('stop as requested')
+            exit(0)
 
 if __name__ == '__main__':
     main()
