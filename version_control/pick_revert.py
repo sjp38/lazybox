@@ -20,6 +20,8 @@ def main():
     parser.add_argument(
             '--action', choices=['pick', 'revert'], default='pick',
             help='action to apply to commits by default')
+    parser.add_argument('--test', metavar='<command>', nargs='+',
+                        help='test to run for each commit')
     args = parser.parse_args()
 
     with open(args.commits_file, 'r') as f:
@@ -59,6 +61,11 @@ def main():
         if result.returncode != 0:
             print('cherry-pick %s fail' % commit)
             exit(1)
+        if args.test is not None:
+            result = subprocess.run(args.test)
+            if result.returncode != 0:
+                print('test fail for %s' % commit)
+                exit(1)
 
 if __name__ == '__main__':
     main()
