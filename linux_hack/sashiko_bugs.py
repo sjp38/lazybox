@@ -59,7 +59,7 @@ def cmd_list(args):
     else:
         params = {
                 'lifecycle_status': 'open',
-                'per_page': '20',
+                'per_page': '1000',
                 }
         resp = sashiko_open('GET', 'api/bugs', params=params, token=args.token)
     if args.json is True:
