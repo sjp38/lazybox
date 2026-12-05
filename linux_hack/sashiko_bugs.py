@@ -96,6 +96,21 @@ def cmd_assign(args):
     sashiko_open('POST', 'api/bug/action', params=params, data=data,
                  token=args.token)
 
+def cmd_comment(args):
+    content = args.comment
+    if os.path.isfile(content):
+        with open(content, 'r') as f:
+            content = f.read()
+    params = {
+            'bugid': args.bugid,
+            }
+    data = {
+            'action': 'comment',
+            'content': content,
+            }
+    sashiko_open('POST', 'api/bug/action', params=params, data=data,
+                 token=args.token)
+
 def main():
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest='command')
@@ -134,6 +149,14 @@ def main():
     parser_assign.add_argument('assignee', metavar='<emai>',
                                help='assignee of the bug')
 
+    parser_comment = subparsers.add_parser('comment', help='add comment')
+    parser_comment.add_argument('--token', metavar='<token>',
+                               help='login token')
+    parser_comment.add_argument('bugid', metavar='<bug id>',
+                                help='id of the bug to comment for')
+    parser_comment.add_argument('comment', metavar='<text or file>',
+                                help='comment content')
+
     args = parser.parse_args()
     if args.command == 'login':
         cmd_login(args)
@@ -141,6 +164,8 @@ def main():
         cmd_list(args)
     elif args.command == 'assign':
         cmd_assign(args)
+    elif args.command == 'comment':
+        cmd_comment(args)
 
 if __name__ == '__main__':
     main()
