@@ -53,6 +53,9 @@ def cmd_login(args):
             json.dump({'token': token}, f, indent=4, sort_keys=True)
 
 def cmd_list(args):
+    if args.print is not None:
+        if 'comments' in args.print and args.token is None:
+            print('--token is required for printing comments')
     if args.cached is not None:
         with open(args.cached, 'r') as f:
             resp = json.load(f)
@@ -83,6 +86,34 @@ def cmd_list(args):
                 print('===========')
                 print()
                 print('%s' % bug['description'])
+            if 'comments' in args.print:
+                comments = []
+                resp = sashiko_open(
+                        'GET', 'api/bug', params={'bugid': bug['bugid']},
+                        token=args.token)
+                evidence = resp.get('evidence')
+                if not evidence:
+                    continue
+                activities = evidence.get('activity')
+                if not activities:
+                    continue
+                for activity in activities:
+                    kind = activity.get('kind')
+                    if kind != 'comment':
+                        continue
+                    comments.append(activity)
+                if len(comments) == 0:
+                    continue
+                print()
+                print('Comments')
+                print('========')
+                print()
+                for activity in comments:
+                    print('%s, %s' % (
+                        activity.get('author'),
+                        datetime.datetime.fromtimestamp(
+                            int(activity.get('created_at')))))
+                    print('%s' % activity.get('content'))
             print()
 
 def cmd_assign(args):
@@ -138,7 +169,8 @@ def main():
                              help='print in json format')
     parser_list.add_argument('--items', nargs='+', metavar='<index>', type=int,
                              help='item indices to list for')
-    parser_list.add_argument('--print', choices=['description'], nargs='+',
+    parser_list.add_argument('--print', choices=['description', 'comments'],
+                             nargs='+',
                              help='fields to print in addition to default')
 
     parser_assign = subparsers.add_parser('assign', help='assign bug')
