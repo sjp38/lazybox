@@ -85,6 +85,17 @@ def cmd_list(args):
                 print('%s' % bug['description'])
             print()
 
+def cmd_assign(args):
+    params = {
+            'bugid': args.bugid,
+            }
+    data = {
+            'action': 'assign',
+            'assignee': args.assignee,
+            }
+    sashiko_open('POST', 'api/bug/action', params=params, data=data,
+                 token=args.token)
+
 def main():
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest='command')
@@ -115,11 +126,21 @@ def main():
     parser_list.add_argument('--print', choices=['description'], nargs='+',
                              help='fields to print in addition to default')
 
+    parser_assign = subparsers.add_parser('assign', help='assign bug')
+    parser_assign.add_argument('--token', metavar='<token>',
+                               help='login token')
+    parser_assign.add_argument('bugid', metavar='<bug id>',
+                               help='id of the bug to assign')
+    parser_assign.add_argument('assignee', metavar='<emai>',
+                               help='assignee of the bug')
+
     args = parser.parse_args()
     if args.command == 'login':
         cmd_login(args)
     elif args.command == 'list':
         cmd_list(args)
+    elif args.command == 'assign':
+        cmd_assign(args)
 
 if __name__ == '__main__':
     main()
