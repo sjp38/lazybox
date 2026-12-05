@@ -69,6 +69,8 @@ def cmd_list(args):
         resp['page'], resp['per_page'], resp['total']))
     bug_items = resp['items']
     for idx, bug in enumerate(bug_items):
+        if args.items and idx not in args.items:
+            continue
         print('%d: %s' % (idx, bug['problem']))
         print('    %s, %s, %s' % (
             datetime.datetime.fromtimestamp(int(bug['created_at'])),
@@ -100,6 +102,8 @@ def main():
                              help='cached list content')
     parser_list.add_argument('--json', action='store_true',
                              help='print in json format')
+    parser_list.add_argument('--items', nargs='+', metavar='<index>', type=int,
+                             help='item indices to list for')
 
     args = parser.parse_args()
     if args.command == 'login':
