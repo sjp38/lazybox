@@ -52,7 +52,17 @@ def cmd_login(args):
         with open(config_file, 'w') as f:
             json.dump({'token': token}, f, indent=4, sort_keys=True)
 
+def retrieve_cached_token(args):
+    if args.token is not None:
+        return
+    config_file = os.path.join(
+            os.getenv('HOME'), '.config/sashiko_bugs.json')
+    with open(config_file, 'r') as f:
+        config = json.load(f)
+    args.token = config.get('token')
+
 def cmd_list(args):
+    retrieve_cached_token(args)
     if args.print is not None:
         if 'comments' in args.print and args.token is None:
             print('--token is required for printing comments')
@@ -117,6 +127,7 @@ def cmd_list(args):
             print()
 
 def cmd_assign(args):
+    retrieve_cached_token(args)
     params = {
             'bugid': args.bugid,
             }
@@ -128,6 +139,7 @@ def cmd_assign(args):
                  token=args.token)
 
 def cmd_comment(args):
+    retrieve_cached_token(args)
     content = args.comment
     if os.path.isfile(content):
         with open(content, 'r') as f:
