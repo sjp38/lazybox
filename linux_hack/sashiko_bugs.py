@@ -76,6 +76,14 @@ def cmd_list(args):
             datetime.datetime.fromtimestamp(int(bug['created_at'])),
             bug['assignee'], bug['bugid']
             ))
+        if args.print is not None:
+            if 'description' in args.print:
+                print()
+                print('Description')
+                print('===========')
+                print()
+                print('%s' % bug['description'])
+            print()
 
 def main():
     parser = argparse.ArgumentParser()
@@ -104,6 +112,8 @@ def main():
                              help='print in json format')
     parser_list.add_argument('--items', nargs='+', metavar='<index>', type=int,
                              help='item indices to list for')
+    parser_list.add_argument('--print', choices=['description'], nargs='+',
+                             help='fields to print in addition to default')
 
     args = parser.parse_args()
     if args.command == 'login':
