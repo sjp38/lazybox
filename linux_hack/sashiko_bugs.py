@@ -61,6 +61,15 @@ def retrieve_cached_token(args):
         config = json.load(f)
     args.token = config.get('token')
 
+def list_should_skip(idx, bugid, items_to_show):
+    if items_to_show is None:
+        return False
+    if '%d' % idx in items_to_show:
+        return False
+    if bugid in items_to_show:
+        return False
+    return True
+
 def cmd_list(args):
     retrieve_cached_token(args)
     if args.print is not None:
@@ -82,7 +91,7 @@ def cmd_list(args):
         resp['page'], resp['per_page'], resp['total']))
     bug_items = resp['items']
     for idx, bug in enumerate(bug_items):
-        if args.items and idx not in args.items:
+        if list_should_skip(idx, bug['bugid'], args.items):
             continue
         print('%d: %s' % (idx, bug['problem']))
         print('    %s, %s, %s' % (
@@ -179,7 +188,7 @@ def main():
                              help='cached list content')
     parser_list.add_argument('--json', action='store_true',
                              help='print in json format')
-    parser_list.add_argument('--items', nargs='+', metavar='<index>', type=int,
+    parser_list.add_argument('--items', nargs='+', metavar='<index or bugid>',
                              help='item indices to list for')
     parser_list.add_argument('--print', choices=['description', 'comments'],
                              nargs='+',
