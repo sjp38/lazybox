@@ -61,13 +61,18 @@ def retrieve_cached_token(args):
         config = json.load(f)
     args.token = config.get('token')
 
-def list_should_skip(idx, bugid, items_to_show):
+def list_should_skip(idx, bug, unassigned, items_to_show):
+    if unassigned is True:
+        return bug['assignee'] is not None
+
     if items_to_show is None:
         return False
     if '%d' % idx in items_to_show:
         return False
+    bugid = bug['bugid']
     if bugid in items_to_show:
         return False
+
     return True
 
 def cmd_list(args):
@@ -91,7 +96,7 @@ def cmd_list(args):
         resp['page'], resp['per_page'], resp['total']))
     bug_items = resp['items']
     for idx, bug in enumerate(bug_items):
-        if list_should_skip(idx, bug['bugid'], args.items):
+        if list_should_skip(idx, bug, args.unassigned, args.items):
             continue
         print('%d: %s' % (idx, bug['problem']))
         print('    %s, %s, %s' % (
@@ -193,6 +198,8 @@ def main():
     parser_list.add_argument('--print', choices=['description', 'comments'],
                              nargs='+',
                              help='fields to print in addition to default')
+    parser_list.add_argument('--unassigned', action='store_true',
+                             help='list unassigned bugs only')
 
     parser_assign = subparsers.add_parser('assign', help='assign bug')
     parser_assign.add_argument('--token', metavar='<token>',
