@@ -79,6 +79,7 @@ def make_patches_series(series_file, repo, commits_range, commits_list=[]):
         baseline = commits_range.split('..')[0]
     else:
         print('baseline unknown')
+        return
     baseline = subprocess.check_output(
             git_cmd + ['describe', baseline]).decode().strip()
 
