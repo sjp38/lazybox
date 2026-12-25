@@ -58,8 +58,6 @@ def make_patches_series(series_file, repo, commits_range, commits_list=[]):
                 git_cmd + ['log', '--reverse', '--pretty=%H', commits_range])
         commits = commits.decode().strip().split()
     commits += commits_list
-    if len(commits) == 0:
-        return
     for commit in commits:
         patch = subprocess.check_output(
                 git_cmd + ['format-patch', '%s^..%s' % (commit, commit)])
@@ -75,8 +73,15 @@ def make_patches_series(series_file, repo, commits_range, commits_list=[]):
         patches_list.append(os.path.basename(final_patch))
         print(final_patch)
 
+    if len(commits) > 0:
+        baseline = '%s^' % commits[0]
+    elif commits_range is not None and '..' in commits_range:
+        baseline = commits_range.split('..')[0]
+    else:
+        print('baseline unknown')
     baseline = subprocess.check_output(
-            git_cmd + ['describe', '%s^' % commits[0]]).decode().strip()
+            git_cmd + ['describe', baseline]).decode().strip()
+
     with open(series_file, 'w') as f:
         f.write('\n'.join([baseline] + patches_list))
         f.write('\n')
