@@ -81,7 +81,7 @@ def make_patches_series(series_file, repo, commits_range, commits_list=[]):
         print('baseline unknown')
         return
     baseline = subprocess.check_output(
-            git_cmd + ['describe', baseline]).decode().strip()
+            git_cmd + ['describe', '--long', baseline]).decode().strip()
 
     with open(series_file, 'w') as f:
         f.write('\n'.join([baseline] + patches_list))
