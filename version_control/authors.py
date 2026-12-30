@@ -32,22 +32,7 @@ def author_id(author, identify_with):
         fields = email.split('@')
         return '@'.join(fields[1:])
 
-def parse_git_output_by_commits(git_output, author_identity):
-    author_score_map = {}
-    commit_outputs = git_output.split('\x1e')
-    for commit_output in commit_outputs:
-        commit_output = commit_output.strip()
-        if commit_output == '':
-            continue
-        lines = commit_output.split('\n')
-        author = lines[0]
-        author = author_id(author, author_identity)
-        if author not in author_score_map:
-            author_score_map[author] = 0
-        author_score_map[author] += 1
-    return author_score_map
-
-def parse_git_output_by_lines(git_output, author_identity):
+def parse_git_output(git_output, sortby, author_identity):
     # example output:
     #     <\x1e>sj38.park@gmail.com # <- empty commit
     #     <\x1e>sj38.park@gmail.com
@@ -68,6 +53,9 @@ def parse_git_output_by_lines(git_output, author_identity):
         author = author_id(author, author_identity)
         if author not in author_score_map:
             author_score_map[author] = 0
+        if sortby == 'commits':
+            author_score_map[author] += 1
+            continue
         if len(lines) != 3:
             # empty commit
             continue
@@ -78,14 +66,6 @@ def parse_git_output_by_lines(git_output, author_identity):
                     'insertion(+),', 'insertion(+)', 'deletion(-)']:
                 author_score_map[author] += int(changes_fields[idx - 1])
     return author_score_map
-
-def parse_git_output(git_output, sortby, author_identity):
-    if sortby == 'commits':
-        return parse_git_output_by_commits(git_output, author_identity)
-    elif sortby == 'lines':
-        return parse_git_output_by_lines(git_output, author_identity)
-    print('parse_git_output: Wrong sortby (%s)' % sortby)
-    exit(1)
 
 def files_for_linux_subsystems(repo, subsystems):
     maintainers_file = os.path.join(repo, 'MAINTAINERS')
