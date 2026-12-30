@@ -32,6 +32,21 @@ def author_id(author, identify_with):
         fields = email.split('@')
         return '@'.join(fields[1:])
 
+def count_score(author, author_score_map, count_for, stat):
+    if author not in author_score_map:
+        author_score_map[author] = 0
+    if count_for == 'commits':
+        author_score_map[author] += 1
+        return
+    stat = stat.strip()
+    if stat == '':
+        return
+    changes_fields = stat.split()
+    for idx, field in enumerate(changes_fields):
+        if field in ['insertions(+),', 'insertions(+)', 'deletions(-)',
+                'insertion(+),', 'insertion(+)', 'deletion(-)']:
+            author_score_map[author] += int(changes_fields[idx - 1])
+
 def parse_git_output(git_output, sortby, author_identity):
     # example output:
     #     <\x1e>sj38.park@gmail.com<\x1f> # <- empty commit
@@ -48,19 +63,7 @@ def parse_git_output(git_output, sortby, author_identity):
         author, stat = commit_output.split('\x1f')
         author = author.strip()
         author = author_id(author, author_identity)
-        if author not in author_score_map:
-            author_score_map[author] = 0
-        if sortby == 'commits':
-            author_score_map[author] += 1
-            continue
-        stat = stat.strip()
-        if stat == '':
-            continue
-        changes_fields = stat.split()
-        for idx, field in enumerate(changes_fields):
-            if field in ['insertions(+),', 'insertions(+)', 'deletions(-)',
-                    'insertion(+),', 'insertion(+)', 'deletion(-)']:
-                author_score_map[author] += int(changes_fields[idx - 1])
+        count_score(author, author_score_map, sortby, stat.strip())
     return author_score_map
 
 def files_for_linux_subsystems(repo, subsystems):
