@@ -47,7 +47,7 @@ def count_score(author, author_score_map, count_for, stat):
                 'insertion(+),', 'insertion(+)', 'deletion(-)']:
             author_score_map[author] += int(changes_fields[idx - 1])
 
-def parse_git_output(git_output, sortby, author_identity):
+def parse_git_output(git_output, sortby, author_identity, tags):
     # example output:
     #     <\x1e>sj38.park@gmail.com<\x1f> # <- empty commit
     #     <\x1e>sj38.park@gmail.com<\x1f>
@@ -60,10 +60,25 @@ def parse_git_output(git_output, sortby, author_identity):
     author_score_map = {}
     commit_outputs = git_output.split('\x1e')[1:]
     for commit_output in commit_outputs:
-        author, stat = commit_output.split('\x1f')
-        author = author.strip()
-        author = author_id(author, author_identity)
-        count_score(author, author_score_map, sortby, stat.strip())
+        log, stat = commit_output.split('\x1f')
+        authors = []
+        if tags is None:
+            author = log.strip()
+            authors.append(author_id(author, author_identity))
+        else:
+            log_lines = log.split('\n')
+            for line in log_lines:
+                fields = line.split()
+                if len(fields) < 1:
+                    continue
+                maybe_tag = fields[0]
+                if maybe_tag in tags:
+                    author = ' '.join(fields[1:])
+                    author == author_id(author, author_identity)
+                    if not author in authors:
+                        authors.append(author)
+        for author in authors:
+            count_score(author, author_score_map, sortby, stat.strip())
     return author_score_map
 
 def files_for_linux_subsystems(repo, subsystems):
@@ -95,7 +110,10 @@ def files_for_linux_subsystems(repo, subsystems):
 
 def get_authors(args):
     cmd = ('git -C %s log' % args.repo).split()
-    cmd.append('--pretty=%x1e%an <%ae>%x1f')
+    if args.tag is None:
+        cmd.append('--pretty=%x1e%an <%ae>%x1f')
+    else:
+        cmd.append('--pretty=%x1e%b%x1f')
     if args.commits_range:
         cmd.append('%s' % args.commits_range)
     if args.since:
@@ -120,7 +138,7 @@ def get_authors(args):
 
     git_output = subprocess.check_output(cmd).decode()
     author_score_map = parse_git_output(
-            git_output, args.sortby, args.author_identity)
+            git_output, args.sortby, args.author_identity, args.tag)
     if args.exclude:
         author_score_map = {k:v for k,v in author_score_map.items()
                             if not k in args.exclude}
@@ -196,6 +214,8 @@ def main():
             help='interval days to print output for each')
     parser.add_argument('--exclude', metavar='<author>', nargs='+',
             help='authors to exclude from the output')
+    parser.add_argument('--tag', metavar='<tag>', nargs='+',
+                        help='count for tags, not authorship')
     parser.add_argument('--max_nr_authors', type=int, metavar='<number>',
             default=30,
             help='max number of authors to list')
