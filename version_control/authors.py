@@ -34,15 +34,15 @@ def author_id(author, identify_with):
 
 def parse_git_output_by_commits(git_output, author_identity):
     authors_lines = git_output.split('\n')
-    authors = {}
+    author_score_map = {}
     for author in authors_lines:
         if author == '':
             continue
         author = author_id(author, author_identity)
-        if not author in authors:
-            authors[author] = 0
-        authors[author] += 1
-    return authors
+        if not author in author_score_map:
+            author_score_map[author] = 0
+        author_score_map[author] += 1
+    return author_score_map
 
 def parse_git_output_by_lines(git_output, author_identity):
     # example input is:
@@ -54,7 +54,7 @@ def parse_git_output_by_lines(git_output, author_identity):
     #
     #      1 file changed, 2 insertions(+)
 
-    authors = {}
+    author_score_map = {}
     lines = git_output.split('\n')
     idx =0
     while idx < len(lines):
@@ -64,8 +64,8 @@ def parse_git_output_by_lines(git_output, author_identity):
             print('changed in line %d (%s)' % (idx, author))
             print('\n'.join(lines))
             exit(0)
-        if not author in authors:
-            authors[author] = 0
+        if not author in author_score_map:
+            author_score_map[author] = 0
         if idx == len(lines) - 1 or lines[idx + 1] != '':
             # empty commit
             idx += 1
@@ -74,9 +74,9 @@ def parse_git_output_by_lines(git_output, author_identity):
         for idx2, field in enumerate(changes_fields):
             if field in ['insertions(+),', 'insertions(+)', 'deletions(-)',
                     'insertion(+),', 'insertion(+)', 'deletion(-)']:
-                authors[author] += int(changes_fields[idx2 - 1])
+                author_score_map[author] += int(changes_fields[idx2 - 1])
         idx += 3
-    return authors
+    return author_score_map
 
 def parse_git_output(git_output, sortby, author_identity):
     if sortby == 'commits':
@@ -139,38 +139,41 @@ def get_authors(args):
         cmd += args.files
 
     git_output = subprocess.check_output(cmd).decode().strip()
-    authors = parse_git_output(git_output, args.sortby, args.author_identity)
+    author_score_map = parse_git_output(
+            git_output, args.sortby, args.author_identity)
     if args.exclude:
-        authors = {k:v for k,v in authors.items() if not k in args.exclude}
-    authors_sorted = sorted(authors, key=authors.get, reverse=True)
+        author_score_map = {k:v for k,v in author_score_map.items()
+                            if not k in args.exclude}
+    authors_sorted = sorted(
+            author_score_map, key=author_score_map.get, reverse=True)
     if args.max_nr_authors:
         authors_sorted = authors_sorted[:args.max_nr_authors]
-    return authors_sorted, authors
+    return authors_sorted, author_score_map
 
-def pr_total_line(authors, sortby):
-    print('# %d authors, %d %s in total' % (len(authors),
-        sum(authors.values()), sortby))
+def pr_total_line(author_score_map, sortby):
+    print('# %d authors, %d %s in total' % (len(author_score_map),
+        sum(author_score_map.values()), sortby))
 
-def pr_authors(authors_sorted, authors, sortby, hide_rank, pr_for_plot):
+def pr_authors(authors_sorted, author_score_map, sortby, hide_rank, pr_for_plot):
     if pr_for_plot:
         print(sortby)
     for idx, author in enumerate(authors_sorted):
         if pr_for_plot:
-            line = '%d %d' % (idx + 1, authors[author])
+            line = '%d %d' % (idx + 1, author_score_map[author])
         else:
-            line = '%s: %d %s' % (author, authors[author], sortby)
+            line = '%s: %d %s' % (author, author_score_map[author], sortby)
             if not hide_rank:
                 line = '%d. %s' % (idx + 1, line)
         print(line)
 
-    pr_total_line(authors, sortby)
+    pr_total_line(author_score_map, sortby)
 
 def get_pr_authors(args):
-    authors_sorted, authors = get_authors(args)
+    authors_sorted, author_score_map = get_authors(args)
     if args.total_only:
-        pr_total_line(authors, args.sortby)
+        pr_total_line(author_score_map, args.sortby)
         return
-    pr_authors(authors_sorted, authors, args.sortby, args.hide_rank,
+    pr_authors(authors_sorted, author_score_map, args.sortby, args.hide_rank,
                args.pr_for_plot)
 
 def parse_time(time_input, repo):
