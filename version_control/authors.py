@@ -72,11 +72,17 @@ def parse_git_output(git_output, sortby, author_identity, tags):
                 if len(fields) < 1:
                     continue
                 maybe_tag = fields[0]
-                if maybe_tag in tags:
-                    author = ' '.join(fields[1:])
-                    author == author_id(author, author_identity)
-                    if not author in authors:
-                        authors.append(author)
+                if maybe_tag not in tags:
+                    continue
+                author_fields = []
+                for field in fields[1:]:
+                    if field == '#':
+                        break
+                    author_fields.append(field)
+                author = ' '.join(author_fields)
+                author == author_id(author, author_identity)
+                if not author in authors:
+                    authors.append(author)
         for author in authors:
             count_score(author, author_score_map, sortby, stat.strip())
     return author_score_map
