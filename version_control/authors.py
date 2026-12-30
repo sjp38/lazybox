@@ -33,49 +33,50 @@ def author_id(author, identify_with):
         return '@'.join(fields[1:])
 
 def parse_git_output_by_commits(git_output, author_identity):
-    authors_lines = git_output.split('\n')
     author_score_map = {}
-    for author in authors_lines:
-        if author == '':
+    commit_outputs = git_output.split('\x1e')
+    for commit_output in commit_outputs:
+        commit_output = commit_output.strip()
+        if commit_output == '':
             continue
+        lines = commit_output.split('\n')
+        author = lines[0]
         author = author_id(author, author_identity)
-        if not author in author_score_map:
+        if author not in author_score_map:
             author_score_map[author] = 0
         author_score_map[author] += 1
     return author_score_map
 
 def parse_git_output_by_lines(git_output, author_identity):
-    # example input is:
-    #     sj38.park@gmail.com <- empty commit
-    #     sj38.park@gmail.com
+    # example output:
+    #     <\x1e>sj38.park@gmail.com # <- empty commit
+    #     <\x1e>sj38.park@gmail.com
     #
     #      1 file changed, 1 insertion(+), 1 deletion(-)
-    #     sj38.park@gmail.com
+    #     <\x1e>sj38.park@gmail.com
     #
     #      1 file changed, 2 insertions(+)
 
     author_score_map = {}
-    lines = git_output.split('\n')
-    idx =0
-    while idx < len(lines):
-        author = lines[idx].strip()
-        author = author_id(author, author_identity)
-        if 'changed' in author:
-            print('changed in line %d (%s)' % (idx, author))
-            print('\n'.join(lines))
-            exit(0)
-        if not author in author_score_map:
-            author_score_map[author] = 0
-        if idx == len(lines) - 1 or lines[idx + 1] != '':
-            # empty commit
-            idx += 1
+    commit_outputs = git_output.split('\x1e')
+    for commit_output in commit_outputs:
+        commit_output = commit_output.strip()
+        if commit_output == '':
             continue
-        changes_fields = lines[idx + 2].strip().split()
-        for idx2, field in enumerate(changes_fields):
+        lines = commit_output.split('\n')
+        author = lines[0]
+        author = author_id(author, author_identity)
+        if author not in author_score_map:
+            author_score_map[author] = 0
+        if len(lines) != 3:
+            # empty commit
+            continue
+        changes_fields = lines[2].split()
+
+        for idx, field in enumerate(changes_fields):
             if field in ['insertions(+),', 'insertions(+)', 'deletions(-)',
                     'insertion(+),', 'insertion(+)', 'deletion(-)']:
-                author_score_map[author] += int(changes_fields[idx2 - 1])
-        idx += 3
+                author_score_map[author] += int(changes_fields[idx - 1])
     return author_score_map
 
 def parse_git_output(git_output, sortby, author_identity):
@@ -115,7 +116,7 @@ def files_for_linux_subsystems(repo, subsystems):
 
 def get_authors(args):
     cmd = ('git -C %s log' % args.repo).split()
-    cmd.append('--pretty=%an <%ae>')
+    cmd.append('--pretty=%x1e%an <%ae>')
     if args.commits_range:
         cmd.append('%s' % args.commits_range)
     if args.since:
