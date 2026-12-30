@@ -34,33 +34,29 @@ def author_id(author, identify_with):
 
 def parse_git_output(git_output, sortby, author_identity):
     # example output:
-    #     <\x1e>sj38.park@gmail.com # <- empty commit
-    #     <\x1e>sj38.park@gmail.com
+    #     <\x1e>sj38.park@gmail.com<\x1f> # <- empty commit
+    #     <\x1e>sj38.park@gmail.com<\x1f>
     #
     #      1 file changed, 1 insertion(+), 1 deletion(-)
-    #     <\x1e>sj38.park@gmail.com
+    #     <\x1e>sj38.park@gmail.com<\x1f>
     #
     #      1 file changed, 2 insertions(+)
 
     author_score_map = {}
-    commit_outputs = git_output.split('\x1e')
+    commit_outputs = git_output.split('\x1e')[1:]
     for commit_output in commit_outputs:
-        commit_output = commit_output.strip()
-        if commit_output == '':
-            continue
-        lines = commit_output.split('\n')
-        author = lines[0]
+        author, stat = commit_output.split('\x1f')
+        author = author.strip()
         author = author_id(author, author_identity)
         if author not in author_score_map:
             author_score_map[author] = 0
         if sortby == 'commits':
             author_score_map[author] += 1
             continue
-        if len(lines) != 3:
-            # empty commit
+        stat = stat.strip()
+        if stat == '':
             continue
-        changes_fields = lines[2].split()
-
+        changes_fields = stat.split()
         for idx, field in enumerate(changes_fields):
             if field in ['insertions(+),', 'insertions(+)', 'deletions(-)',
                     'insertion(+),', 'insertion(+)', 'deletion(-)']:
@@ -96,7 +92,7 @@ def files_for_linux_subsystems(repo, subsystems):
 
 def get_authors(args):
     cmd = ('git -C %s log' % args.repo).split()
-    cmd.append('--pretty=%x1e%an <%ae>')
+    cmd.append('--pretty=%x1e%an <%ae>%x1f')
     if args.commits_range:
         cmd.append('%s' % args.commits_range)
     if args.since:
@@ -119,7 +115,7 @@ def get_authors(args):
         cmd.append('--')
         cmd += args.files
 
-    git_output = subprocess.check_output(cmd).decode().strip()
+    git_output = subprocess.check_output(cmd).decode()
     author_score_map = parse_git_output(
             git_output, args.sortby, args.author_identity)
     if args.exclude:
